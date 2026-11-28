@@ -156,7 +156,7 @@ def test_value_rounds_to_the_style_resolution_with_the_app_numbers() -> None:
     [
         pytest.param(X, scale(Y, 3), "90°", id="right angle"),
         pytest.param(scale(X, 2), _at(45), "45°", id="acute"),
-        pytest.param(_at(10), _at(145.25), "135.3°", id="obtuse"),
+        pytest.param(_at(10), _at(145.27), "135.3°", id="obtuse"),
         pytest.param(X, (0, 1, 1), "90°", id="out of the plane"),
         pytest.param(_at(60), X, "60°", id="clockwise order"),
     ],

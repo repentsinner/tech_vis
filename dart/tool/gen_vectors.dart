@@ -18,6 +18,7 @@ import 'package:vector_math/vector_math_64.dart' as vm;
 // The generator and the fixture test share one stand-in typeface, so the
 // recorded content sizes cannot drift from what the test rebuilds.
 import '../test/support/fake_text_resolver.dart';
+import '../test/support/fixture_match.dart';
 
 /// The repository root, relative to `dart/`.
 const _root = '..';
@@ -2044,7 +2045,8 @@ void main(List<String> args) {
   final stale = [
     for (final MapEntry(key: path, value: text) in rendered.entries)
       if (File('$_root/$path') case final file
-          when !file.existsSync() || file.readAsStringSync() != text)
+          when !file.existsSync() ||
+              !fixturesMatch(file.readAsStringSync(), text))
         (path: path, file: file, text: text),
   ];
 

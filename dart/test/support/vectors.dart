@@ -4,9 +4,9 @@ import 'package:tech_vis/tech_vis.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math_64.dart' as vm;
 
-/// Absolute tolerance on every golden-vector number, in the function's own
-/// units. Every recorded value comes from 64-bit math.
-const vectorTolerance = 1e-9;
+import 'fixture_match.dart';
+
+export 'fixture_match.dart' show vectorTolerance;
 
 /// A decoded JSON object.
 typedef Json = Map<String, dynamic>;

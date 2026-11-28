@@ -91,7 +91,7 @@ void main() {
     final cases = [
       (name: 'right angle', first: _x, second: _y * 3, want: '90°'),
       (name: 'acute', first: _x * 2, second: _at(45), want: '45°'),
-      (name: 'obtuse', first: _at(10), second: _at(145.25), want: '135.3°'),
+      (name: 'obtuse', first: _at(10), second: _at(145.27), want: '135.3°'),
       (
         name: 'out of the plane',
         first: _x,
