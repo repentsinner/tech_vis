@@ -530,10 +530,24 @@ class _DimensionBuilder:
             point, self.camera, self.vertical_fov_radians, self.viewport_size[1]
         )
 
-    def _on_screen(self, v: Vector3) -> Vector2:
-        """Returns ``v`` in screen coordinates: its components along screen
-        right and up."""
-        return (_vec.dot(v, self.camera.right), _vec.dot(v, self.camera.up))
+    def _on_screen(self, v: Vector3, point: Vector3) -> Vector2:
+        """Returns how a line through ``point`` along ``v`` runs on screen, in
+        screen right and up, scaled so that a ``v`` in the screen plane keeps
+        its length.
+
+        Perspective turns a line that recedes from the camera toward the
+        vanishing point, by more the farther ``point`` sits off the view axis.
+        This is the derivative of the projection there, divided by the pixels
+        per world unit at ``point``'s depth. ``point`` lies in front of the
+        camera.
+        """
+        camera = self.camera
+        relative = _vec.sub(point, camera.position)
+        recession = _vec.dot(v, camera.forward) / _vec.dot(relative, camera.forward)
+        return (
+            _vec.dot(v, camera.right) - _vec.dot(relative, camera.right) * recession,
+            _vec.dot(v, camera.up) - _vec.dot(relative, camera.up) * recession,
+        )
 
     def _line(self, start: Vector3, end: Vector3) -> LinePrimitive:
         return LinePrimitive(
@@ -629,7 +643,7 @@ class _DimensionBuilder:
             )
 
         content = self._content(label)
-        line_on_screen = self._on_screen(direction)
+        line_on_screen = self._on_screen(direction, middle)
         placement, extent = self._fit(
             content, line_on_screen, _distance2(screen_end, screen_start)
         )
@@ -743,7 +757,7 @@ class _DimensionBuilder:
         witness(radial(angle), second_length, second_tip_pixel, second_end_pixel)
 
         content = self._content(label)
-        line_on_screen = self._on_screen(tangent(half))
+        line_on_screen = self._on_screen(tangent(half), middle)
         placement, extent = self._fit(content, line_on_screen, screen_length)
 
         def run(start: float, end: float) -> None:
@@ -806,7 +820,7 @@ class _DimensionBuilder:
             return None
 
         content = self._content(label)
-        line_on_screen = self._on_screen(direction)
+        line_on_screen = self._on_screen(direction, middle)
         placement, extent = self._fit(
             content, line_on_screen, _distance2(screen_rim, screen_start)
         )
@@ -913,7 +927,7 @@ class _DimensionBuilder:
                 )
             ]
         quadrant = self._reference_quadrant(
-            _unit2(line_on_screen), self._on_screen(outward)
+            _unit2(line_on_screen), self._on_screen(outward, middle)
         )
         leader = compute_callout_leader_geometry(
             anchor=middle,
@@ -934,9 +948,17 @@ class _DimensionBuilder:
         self, tip: Vector3, inward: Vector3, pixel: float
     ) -> list[LinePrimitive]:
         """Returns the two barbs of an open arrowhead whose tip is ``tip``, its
-        shaft running along ``inward``."""
+        shaft running along ``inward``, and its base across the shaft on
+        screen."""
         style = self.style
-        across = _vec.cross(inward, self.camera.to_viewer)
+        camera = self.camera
+        shaft = self._on_screen(inward, tip)
+        across = _vec.cross(
+            _vec.add(
+                _vec.scale(camera.right, shaft[0]), _vec.scale(camera.up, shaft[1])
+            ),
+            camera.to_viewer,
+        )
         across = (
             _vec.normalized(across)
             if _vec.length(across) > _EPSILON

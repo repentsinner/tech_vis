@@ -458,9 +458,22 @@ class _DimensionBuilder {
     viewportSize.y,
   );
 
-  /// [v] in screen coordinates: its components along screen right and up.
-  vm.Vector2 _onScreen(vm.Vector3 v) =>
-      vm.Vector2(v.dot(camera.right), v.dot(camera.up));
+  /// How a line through [point] along [v] runs on screen, in screen right
+  /// and up, scaled so that a [v] in the screen plane keeps its length.
+  ///
+  /// Perspective turns a line that recedes from the camera toward the
+  /// vanishing point, by more the farther [point] sits off the view axis.
+  /// This is the derivative of the projection there, divided by the
+  /// pixels per world unit at [point]'s depth. [point] lies in front of
+  /// the camera.
+  vm.Vector2 _onScreen(vm.Vector3 v, vm.Vector3 point) {
+    final relative = point - camera.position;
+    final recession = v.dot(camera.forward) / relative.dot(camera.forward);
+    return vm.Vector2(
+      v.dot(camera.right) - relative.dot(camera.right) * recession,
+      v.dot(camera.up) - relative.dot(camera.up) * recession,
+    );
+  }
 
   LinePrimitive _line(vm.Vector3 start, vm.Vector3 end) => LinePrimitive(
     start: start,
@@ -547,7 +560,7 @@ class _DimensionBuilder {
     final content = resolveText(
       TextRequest(text: label, heightPixels: style.textPixelSize),
     );
-    final lineOnScreen = _onScreen(direction);
+    final lineOnScreen = _onScreen(direction, middle);
     final (placement, extent) = _fit(
       content,
       lineOnScreen,
@@ -655,7 +668,7 @@ class _DimensionBuilder {
     final content = resolveText(
       TextRequest(text: label, heightPixels: style.textPixelSize),
     );
-    final lineOnScreen = _onScreen(tangent(half));
+    final lineOnScreen = _onScreen(tangent(half), middle);
     final (placement, extent) = _fit(content, lineOnScreen, screenLength);
 
     void run(double from, double to) {
@@ -725,7 +738,7 @@ class _DimensionBuilder {
     final content = resolveText(
       TextRequest(text: label, heightPixels: style.textPixelSize),
     );
-    final lineOnScreen = _onScreen(direction);
+    final lineOnScreen = _onScreen(direction, middle);
     final (placement, extent) = _fit(
       content,
       lineOnScreen,
@@ -836,7 +849,7 @@ class _DimensionBuilder {
         ];
       case DimensionTextPlacement.referencing:
         final along = _unit(lineOnScreen);
-        final quadrant = _referenceQuadrant(along, _onScreen(outward));
+        final quadrant = _referenceQuadrant(along, _onScreen(outward, middle));
         final leader = computeCalloutLeaderGeometry(
           anchor: middle,
           cameraRight: camera.right,
@@ -863,13 +876,16 @@ class _DimensionBuilder {
   }
 
   /// The two barbs of an open arrowhead whose tip is [tip], its shaft
-  /// running along [inward].
+  /// running along [inward], and its base across the shaft on screen.
   List<LinePrimitive> _arrowhead(
     vm.Vector3 tip,
     vm.Vector3 inward,
     double pixel,
   ) {
-    var across = inward.cross(camera.toViewer);
+    final shaft = _onScreen(inward, tip);
+    var across = (camera.right * shaft.x + camera.up * shaft.y).cross(
+      camera.toViewer,
+    );
     across = across.length > _epsilon ? across.normalized() : camera.up;
     final base = tip + inward * (style.arrowLengthPixels * pixel);
     final halfWidth = across * (style.arrowWidthPixels / 2 * pixel);

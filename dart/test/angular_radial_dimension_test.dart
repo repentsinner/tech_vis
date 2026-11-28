@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math_64.dart' as vm;
 
 import 'support/fake_text_resolver.dart';
+import 'support/pinhole.dart';
 import 'support/primitives.dart';
 
 const _tolerance = 1e-9;
@@ -316,6 +317,35 @@ void main() {
       // The tangent at 45 degrees runs toward -X, +Y; read left to right.
       expectVector3(orientation.right, _at(-45), 'reads along the tangent');
       expectVector3(label.offset!.direction, _at(45), 'lifted outward');
+    });
+
+    test('oriented text runs along the tangent on screen in perspective', () {
+      // An oblique view, off the arc's axis, that foreshortens the arc.
+      final oblique = CameraBasis.lookAt(
+        position: vm.Vector3(-150, -250, 200),
+        target: vm.Vector3(-60, 0, 0),
+        convention: _zUp,
+      );
+      final label = billboardsOf(
+        _angular(_x * 100, _y * 100, camera: oblique),
+      ).single;
+      final orientation = label.orientation as CoplanarOrientation;
+      vm.Vector2 px(vm.Vector3 point) => projectPinhole(
+        point,
+        oblique,
+        verticalFovRadians: _fovRadians,
+        viewportHeight: _viewport.y,
+      );
+      // The tangent at the midpoint, measured on screen across a step
+      // short enough that the arc's curvature stays below the tolerance.
+      final tangent = vm.Vector3(0, 0, 1).cross(label.anchor) * 1e-6;
+      final onScreen = (px(label.anchor + tangent) - px(label.anchor - tangent))
+          .normalized();
+      final right = vm.Vector2(
+        orientation.right.dot(oblique.right),
+        orientation.right.dot(oblique.up),
+      );
+      expect(right.cross(onScreen), closeTo(0, 1e-6));
     });
 
     final referencing = [

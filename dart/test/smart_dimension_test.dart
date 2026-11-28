@@ -555,6 +555,59 @@ void main() {
     }
   });
 
+  group('under perspective', () {
+    // An oblique view in which the line recedes from the camera well off
+    // the view axis, where perspective turns it most on screen.
+    final oblique = CameraBasis.lookAt(
+      position: vm.Vector3(-150, -250, 200),
+      target: vm.Vector3.zero(),
+      convention: _zUp,
+    );
+    final from = vm.Vector3(100, 0, 0);
+    final to = vm.Vector3(100, 200, 0);
+
+    vm.Vector2 px(vm.Vector3 point) => projectPinhole(
+      point,
+      oblique,
+      verticalFovRadians: _fovRadians,
+      viewportHeight: _viewport.y,
+    );
+
+    /// [v] in the screen plane, as it shows on screen.
+    vm.Vector2 flat(vm.Vector3 v) =>
+        vm.Vector2(v.dot(oblique.right), v.dot(oblique.up));
+
+    /// The sine of the angle between [a] and [b] on screen.
+    double sine(vm.Vector2 a, vm.Vector2 b) =>
+        a.normalized().cross(b.normalized());
+
+    test('ISO oriented text runs along the line on screen', () {
+      final primitives = _dimension(from, to, camera: oblique);
+      final dimensionLine = linesOf(primitives)[2];
+      final label = billboardsOf(primitives).single;
+      final orientation = label.orientation as CoplanarOrientation;
+      final lineOnScreen = px(dimensionLine.end) - px(dimensionLine.start);
+      expect(sine(flat(orientation.right), lineOnScreen), closeTo(0, 1e-9));
+      // The text lifts off the line perpendicular to it on screen.
+      expect(
+        flat(label.offset!.direction).dot(lineOnScreen.normalized()),
+        closeTo(0, 1e-9),
+      );
+    });
+
+    test('arrowhead bases lie across the line on screen', () {
+      final lines = linesOf(_dimension(from, to, camera: oblique));
+      final dimensionLine = lines[2];
+      final along = (px(dimensionLine.end) - px(dimensionLine.start))
+          .normalized();
+      for (var i = 0; i < 2; i++) {
+        final [a, b] = lines.sublist(3 + 2 * i, 5 + 2 * i);
+        final base = (px(a.end) - px(b.end)).normalized();
+        expect(base.dot(along), closeTo(0, 1e-9), reason: 'arrow $i');
+      }
+    });
+  });
+
   test('every primitive carries the key and opacity', () {
     final primitives = _dimension(
       vm.Vector3.zero(),
