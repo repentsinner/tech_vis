@@ -1,3 +1,10 @@
+## [0.5.1](https://github.com/repentsinner/tech_vis/compare/v0.5.0...v0.5.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* follow perspective when turning dimension text and arrowheads ([211eb33](https://github.com/repentsinner/tech_vis/commit/211eb338e59e82691f60e5f38d851b7df99c5c4c))
+
 # [0.5.0](https://github.com/repentsinner/tech_vis/compare/v0.4.0...v0.5.0) (2026-11-16)
 
 
