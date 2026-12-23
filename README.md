@@ -2,8 +2,9 @@
 
 Technical visualization primitives for annotated 3D scenes: leader-line
 callouts, coordinate frames, labeled bounding boxes, and the style tokens
-that give them one look. Renderer-agnostic. Published for Dart and Python
-from one repository, so both draw the same style from the same data.
+that give them one look. The primitives are plain data, so any renderer
+can draw them. The Dart and Python packages come from one repository and
+share the same style data.
 
 | Path | What | Published as |
 |---|---|---|
@@ -93,8 +94,8 @@ floats, so it needs no vector library. It carries the style tokens, the
 display formats, overlay placement, the scale bar, the color ramp legend,
 the navigation cube, the camera projection, and the typed primitives with
 their box, coordinate-frame, envelope-label, marker, callout, ground-grid,
-and dimension factories. It trails the Dart package, and the rest follows; see
-[ROADMAP.md](ROADMAP.md).
+and dimension factories. The Dart package covers more;
+[ROADMAP.md](ROADMAP.md) lists what the Python package has yet to gain.
 
 ## Renderer guide
 
@@ -116,8 +117,9 @@ python3 tools/gen_tokens.py
 (cd dart && dart run tool/gen_vectors.dart)
 ```
 
-CI fails when a generated module or a golden vector is stale
-(§spec:style-tokens, §spec:golden-vectors).
+CI fails when a generated module or a golden vector is stale.
+
+[SPEC.md](SPEC.md) gives the design and its rationale.
 
 ## License
 
